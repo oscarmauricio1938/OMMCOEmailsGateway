@@ -16,11 +16,48 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.Properties;
 
 public class OMMCOEmailsGateway {
 
     private static final int PUERTO = 25;
-    
+    static String rutaBase;
+
+
+   public static String leerPropiedad(String clave) {
+    try {
+        File jar = new File(OMMCOEmailsGateway.class
+                .getProtectionDomain()
+                .getCodeSource()
+                .getLocation()
+                .toURI());
+
+        File directorio;
+
+        if (jar.isDirectory()) {
+            // Ejecución desde el IDE
+            directorio = new File(System.getProperty("user.dir"));
+        } else {
+            // Ejecución desde el JAR
+            directorio = jar.getParentFile();
+        }
+
+        File archivo = new File(directorio, "propiedades.properties");
+
+        Properties propiedades = new Properties();
+
+        try (FileInputStream fis = new FileInputStream(archivo)) {
+            propiedades.load(fis);
+        }
+
+        return propiedades.getProperty(clave);
+
+    } catch (Exception e) {
+        e.printStackTrace();
+    }
+
+    return null;
+}
 
     public static void main(String[] args) throws Exception {
         try (ServerSocket servidor = new ServerSocket(PUERTO)) {
@@ -28,6 +65,7 @@ public class OMMCOEmailsGateway {
             System.out.println(
                     "Servidor SMTP escuchando en puerto " + PUERTO
             );
+            System.out.println("Guardando correos en :"+leerPropiedad("RUTA_BASE_CORREOS"));
 
             while (true) {
 
@@ -196,6 +234,7 @@ BufferedWriter salida = new BufferedWriter(
         salida.flush();
     }
 
+
     public static String intToStringTwoDigits(int number){
         if (number <= 9){
             return "0" + number;
@@ -219,7 +258,7 @@ BufferedWriter salida = new BufferedWriter(
         Calendar cal = Calendar.getInstance();
         System.out.println(cal.get(Calendar.YEAR));
         
-        Path DIRECTORIO = Paths.get("/home/correos/" + 
+        Path DIRECTORIO = Paths.get(leerPropiedad("RUTA_BASE_CORREOS") + 
                 cal.get(Calendar.YEAR) 
                 + intToStringTwoDigits(cal.get(Calendar.MONTH) +1) 
                 + ""
@@ -232,10 +271,7 @@ BufferedWriter salida = new BufferedWriter(
         );
 
         String contenido
-                = "MAIL FROM: " + remitente + "\r\n"
-                + "RCPT TO: " + destinatario + "\r\n"
-                + "\r\n"
-                + mensaje;
+                = mensaje;
 
         Files.writeString(
                 archivo,
